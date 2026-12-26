@@ -1,4 +1,5 @@
 * text=auto eol=lf
-*.cmd text eol=crlf
-*.csv text eol=crlf
+# Keep Windows launchers and spreadsheet examples byte-for-byte, including CRLF.
+*.cmd -text
+*.csv -text
 *.png binary
