@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>ReplyTriage · 询盘助手</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="triage.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#07584c"/>
+        <path d="M10 10h15a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-8l-7 5z" fill="#bff7ce"/>
+        <path d="m15 19 3.5 3.5L26 15" stroke="#07584c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>ReplyTriage</strong><span>询盘助手</span>
+    </div>
+    <nav>
+      <span class="local" id="mode">本地分析</span>
+      <button class="plain" id="help" data-icon="book">免费教程</button>
+      <a href="https://github.com/makannasi1994/reply-triage/issues" class="plain external" target="_blank" rel="noreferrer" data-icon="external">GitHub 反馈</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>请在浏览器中启用 JavaScript 后打开本地文件。</noscript>
+  <section class="heading">
+    <div>
+      <div class="line"><h1>评论收件箱</h1><span id="source" class="tag demo">示例数据</span></div>
+      <p id="summary">先试试模拟评论，或导入自己的评论进行筛选。</p>
+    </div>
+    <div class="actions">
+      <button id="export" data-icon="download">导出 CSV</button>
+      <button id="import" data-icon="plus" class="primary">导入评论</button>
+    </div>
+  </section>
+  <div class="metrics" id="metrics" aria-label="按意向筛选"></div>
+  <div class="workspace">
+    <section class="panel queue" aria-label="评论列表">
+      <div class="filters">
+        <label class="search" data-icon="search"><input type="search" id="search" aria-label="搜索评论、作者或备注" placeholder="搜索评论、作者或备注"></label>
+        <select id="platform" aria-label="筛选平台"></select>
+        <select id="filter" aria-label="筛选进度"></select>
+        <button id="more" data-icon="sliders" aria-label="更多筛选及业务词" title="更多筛选及业务词">筛选</button>
+      </div>
+      <div class="subbar">
+        <label class="line"><input type="checkbox" id="checkPage" aria-label="选择本页"><span id="count">全选本页</span></label>
+        <div class="line">
+          <select id="sort" class="subselect" aria-label="排序方式">
+            <option value="score">意向分从高到低</option><option value="original">按导入顺序</option>
+          </select>
+          <button id="ai" class="subtle" data-icon="stars">AI 复核</button>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <div class="pager">
+        <span id="showing"></span>
+        <div class="line"><button id="prev" aria-label="上一页" data-icon="prev"></button><span id="page"></span><button id="next" aria-label="下一页" data-icon="next"></button></div>
+      </div>
+    </section>
+    <section class="panel detail" id="detail" aria-label="评论详情" tabindex="-1">
+      <div class="detailTitle"><h2>跟进详情</h2><button class="plain small" id="back" data-icon="prev">返回列表</button><span id="language"></span></div>
+      <p hidden id="blank">选择一条评论查看详情。</p>
+      <div id="card" hidden>
+        <div class="author"><b id="author"></b><a hidden id="origin" target="_blank" rel="noreferrer" data-icon="external">原帖</a></div>
+        <p class="quote" id="quote"></p>
+        <div class="analysis">
+          <div class="line"><span id="badge"></span><strong id="score"></strong><span id="method"></span></div>
+          <p id="reason"></p>
+        </div>
+        <div class="two">
+          <label>意向分类<select id="category"></select></label>
+          <label>跟进状态<select id="status"></select></label>
+        </div>
+        <label class="notes">跟进备注<textarea id="note" rows="2" placeholder="例如，明天确认晚班名额"></textarea></label>
+        <div class="replyHead"><h3>回复草稿</h3><button class="plain small" id="copy" data-icon="copy">复制</button></div>
+        <p id="reply"></p>
+        <p class="hint">仅供参考，核对后手动回复。</p>
+        <button class="primary wide" id="finish" data-icon="check">完成并查看下一条</button>
+      </div>
+    </section>
+  </div>
+  <footer><span>数据只保留在当前页面。关闭前请导出 CSV，下次可重新导入。</span>
+    <div class="line"><button class="plain small" id="sample">载入示例</button><button class="plain small" id="clear">清空数据</button></div>
+  </footer>
+</main>
+
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="dialogHead"><h2 id="importTitle">导入评论</h2><button class="close plain" aria-label="关闭" data-icon="close"></button></div>
+  <p>粘贴评论，每行一条。也可以用从平台合法导出的文件。</p>
+  <textarea id="raw" aria-label="评论正文" rows="6" placeholder="请问课程多少钱？&#10;Kak, bisa daftar sekarang?&#10;Do you ship to Bali?"></textarea>
+  <div class="line fileline">
+    <button id="openFile" data-icon="upload">选择文件</button>
+    <span id="filename">CSV、TSV、TXT、JSON · UTF-8</span>
+    <input type="file" id="file" hidden accept=".csv,.tsv,.txt,.json">
+  </div>
+  <div class="line fileline"><label for="defaultPlatform">缺少平台时使用</label><select id="defaultPlatform"></select>
+    <button class="plain small" id="template" data-icon="download">示例 CSV</button></div>
+  <p class="notice">仅导入你有权处理的内容。导入成功后会替换当前列表，保留旧记录请先导出。</p>
+  <p class="error" role="alert" id="importError"></p>
+  <div class="bottom"><button class="close">取消</button><button id="run" class="primary">开始筛选</button></div>
+</dialog>
+<dialog id="filterDialog" aria-labelledby="filterTitle">
+  <div class="dialogHead"><h2 id="filterTitle">筛选与排序偏好</h2><button class="close plain" aria-label="关闭" data-icon="close"></button></div>
+  <label>意向分类<select id="kind"></select></label>
+  <label>业务词<input id="keywords" placeholder="例如，课程、夜班、kelas" maxlength="300"></label>
+  <p>用逗号分开，最多 20 个。匹配业务词会提高本地评分，保留人工分类和 AI 结果。本次页面有效。</p>
+  <div class="bottom"><button id="reset">重置所有筛选</button><button class="primary" id="apply">应用</button></div>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="dialogHead"><h2 id="exportTitle">导出 CSV</h2><button class="close plain" aria-label="关闭" data-icon="close"></button></div>
+  <p>文件包含原始评论、分类、状态和备注。请妥善保存，避免公开上传。</p>
+  <div class="options"><button id="allCsv" class="primary"></button><button id="filteredCsv"></button><button id="checkedCsv"></button></div>
+</dialog>
+<dialog id="aiDialog" aria-labelledby="aiTitle">
+  <div class="dialogHead"><h2 id="aiTitle">AI 复核</h2><button class="close plain" aria-label="关闭" data-icon="close"></button></div>
+  <div id="offline">
+    <p>日常筛选可一直免费离线使用。遇到难判断的评论，可以自行开通 DeepSeek API。</p>
+    <ol>
+      <li>先导出当前工作。解压完整项目并安装 Python 3.10 或更高版本。</li>
+      <li>Windows 双击 <code>start.cmd</code>，其他系统在目录里运行 <code>python3 serve.py</code>。</li>
+      <li>在新打开的本机页面重新导入，勾选 1–10 条评论，点击「AI 复核」。</li>
+    </ol>
+    <p class="notice">费用由模型服务商从你自己的账户扣除。请勿把 Key 交给作者或发在 GitHub。</p>
+    <button class="primary wide guideBtn">查看免费教程</button>
+  </div>
+  <div id="online" hidden>
+    <p id="reviewHint"></p><ol id="preview"></ol>
+    <div id="sendArea" hidden>
+      <label>本次使用的 DeepSeek API Key<input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="256" placeholder="仅在本人启动的本机页面输入"></label>
+      <label class="consent"><input type="checkbox" id="consent">我已检查以上正文并移除个人信息，同意发送给 DeepSeek 并由我的账户承担费用。</label>
+      <p class="hint">只发送列表中的正文用于分析。Key 仅用于本次鉴权。结果会更新所选记录的评分、分类与理由。</p>
+      <button id="send" class="primary wide" disabled>确认发送</button>
+    </div>
+    <p id="reviewError" class="error" role="alert"></p>
+    <button class="plain guideBtn">查看免费教程</button>
+  </div>
+</dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="dialogHead"><h2 id="helpTitle">免费教程</h2><button class="close plain" aria-label="关闭" data-icon="close"></button></div>
+  <h3>不买 Key，怎么开始？</h3>
+  <ol>
+    <li>从自有或获授权的账号复制评论，点击「导入评论」，每行粘贴一条。表格用 UTF-8，评论列可命名为 <code>text</code>。</li>
+    <li>点击「开始筛选」，优先查看想购买、询价的留言。分数仅表示规则匹配强度，不代表成交概率。</li>
+    <li>核对原文，修正分类、填写备注。复制草稿，修改后回到原平台手动回复。</li>
+    <li>点「导出 CSV」保存全部进度。下次导入同一文件可继续跟进。</li>
+  </ol>
+  <h3>怎么使用自己的 Key？</h3>
+  <p>完整压缩包的 <code>docs/key-guide.md</code> 有开户和使用详细说明。仅在本人启动的 127.0.0.1 页面填写密钥。费用和额度由你自己管理。</p>
+  <div class="options" id="guides">
+    <a href="docs/first-run.md">中文入门教程</a><a href="docs/key-guide.md">DeepSeek 自备 Key 教程</a><a href="docs/panduan.md">Panduan Bahasa Indonesia</a>
+    <a href="https://github.com/makannasi1994/reply-triage/issues" target="_blank" rel="noreferrer" data-icon="external">GitHub 反馈 · 请勿上传真实评论或密钥</a>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
